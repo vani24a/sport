@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sport na TV-u</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#14201a;font:22px/1.3 "Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:36px;line-height:1.15;margin:8px 0 16px}
+h2{font-size:28px;margin:32px 0 12px}
+.gumbi{display:-webkit-flex;display:flex;margin:0 -6px 8px}
+button{-webkit-flex:1;flex:1;margin:0 6px;min-height:64px;font:inherit;font-size:26px;font-weight:700;border:3px solid #14532d;border-radius:12px;background:#fff;color:#14532d}
+button[aria-pressed=true]{background:#14532d;color:#fff}
+button:focus-visible{outline:4px solid #d97706;outline-offset:3px}
+.st{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#fff;border:2px solid #cbd3cc;border-radius:12px;padding:16px;margin-bottom:12px}
+.sada{border:4px solid #14532d}
+.opis{-webkit-flex:1;flex:1;min-width:0;padding:0 16px}
+.sat{width:100px;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.sport{color:#3d4a42;font-size:20px}
+.naslov{font-size:28px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.dod{overflow-wrap:anywhere}
+.uz{color:#b91c1c;font-weight:700}
+.kan{width:170px;text-align:center}
+.broj{display:block;background:#14532d;color:#fff;border-radius:10px;font-size:50px;font-weight:800;line-height:1.25}
+.ime{font-size:22px;font-weight:700}
+.upoz{background:#fff3cd;border:2px solid #b7791f;border-radius:12px;padding:12px 16px}
+.dno{color:#3d4a42;font-size:18px;margin-top:32px}
+@media(max-width:600px){main{padding:12px}.st{-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:space-between;justify-content:space-between;padding:14px}.opis{-webkit-order:3;order:3;-webkit-flex:none;flex:none;width:100%;padding:8px 0 0}.kan{width:140px}.broj{font-size:42px}.naslov{font-size:26px}}
+@media print{.gumbi{display:none}body{background:#fff}.st{break-inside:avoid;padding:8px}.broj{background:#fff;color:#000;border:3px solid #000}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="n"></h1>
+<div class="gumbi"><button id="b0">Danas</button><button id="b1">Sutra</button></div>
+<div id="u"></div><div id="l"></div><p class="dno" id="d"></p>
+</main>
+<script>
+// Namjerno pisano starim JavaScriptom (ES5) zbog starih tableta.
+var P=/*PODACI*/null;
+var pomak=0;
+function id(x){return document.getElementById(x)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
+function dodaj(r){for(var i=1;i<arguments.length;i++)r.appendChild(arguments[i]);return r}
+function isprazni(e){while(e.firstChild)e.removeChild(e.firstChild)}
+function dv(n){return n<10?'0'+n:''+n}
+// Zagrebačko vrijeme bez oslanjanja na vremensku zonu tableta (ljetno: zadnja nedjelja 3. do 10. mjeseca)
+function zagreb(ms){
+  var g=new Date(ms).getUTCFullYear();
+  function ned(m){var d=new Date(Date.UTC(g,m,31,1));return d.getTime()-d.getUTCDay()*864e5}
+  return new Date(ms+(ms>=ned(2)&&ms<ned(9)?2:1)*36e5)}
+var DANI=['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+var MJ=['siječnja','veljače','ožujka','travnja','svibnja','lipnja','srpnja','kolovoza','rujna','listopada','studenoga','prosinca'];
+function stavka(s,sada){
+  var r=el('div','st'+(sada?' sada':'')),o=el('div','opis'),k=el('div','kan'),sp=el('div','sport',s.sport);
+  if(s.uzivo)dodaj(sp,document.createTextNode(' · '),el('span','uz','UŽIVO'));
+  dodaj(o,sp,el('div','naslov',s.naslov));if(s.dodatak)o.appendChild(el('div','dod',s.dodatak));
+  if(s.broj)k.appendChild(el('span','broj',s.broj));k.appendChild(el('div','ime',s.kanal));
+  return dodaj(r,el('div','sat',s.sat),o,k)}
+function crtaj(){
+  var ms=new Date().getTime(),t=ms/1000,l=id('l'),u=id('u'),i;
+  var D=new Date(zagreb(ms).getTime()-4*36e5+pomak*864e5);
+  var dan=D.getUTCFullYear()+'-'+dv(D.getUTCMonth()+1)+'-'+dv(D.getUTCDate());
+  id('n').textContent='Sport na TV-u: '+DANI[D.getUTCDay()]+', '+D.getUTCDate()+'. '+MJ[D.getUTCMonth()];
+  for(i=0;i<2;i++)id('b'+i).setAttribute('aria-pressed',i===pomak?'true':'false');
+  isprazni(u);isprazni(l);
+  var por=P.upozorenja.slice();
+  if(t-P.napravljeno>36*3600)por.unshift('Raspored nije osvježen. Provjeri na televizoru.');
+  por.forEach(function(x){u.appendChild(el('p','upoz',x))});
+  var sve=P.stavke.filter(function(s){return s.dan===dan&&s.k>t});
+  function grupa(ime,x,sada){if(x.length){l.appendChild(el('h2','',ime));x.forEach(function(s){l.appendChild(stavka(s,sada))})}}
+  grupa('Sada se igra',sve.filter(function(s){return s.p<=t}),true);
+  grupa(pomak?'Sutra':'Kasnije danas',sve.filter(function(s){return s.p>t}),false);
+  if(!sve.length)l.appendChild(el('p','naslov',pomak?'Za sutra još nema prijenosa.':'Danas više nema prijenosa.'));
+  var z=zagreb(P.napravljeno*1000);
+  id('d').textContent='Osvježeno '+z.getUTCDate()+'. '+(z.getUTCMonth()+1)+'. u '+dv(z.getUTCHours())+':'+dv(z.getUTCMinutes())}
+function gumb(i){id('b'+i).onclick=function(){pomak=i;crtaj();window.scrollTo(0,0)}}
+gumb(0);gumb(1);crtaj();setInterval(crtaj,60000);
+// Preuzmi novi raspored bez ponovnog otvaranja stranice; ako interneta nema, ostaje zadnji.
+var okvir=null;
+function osvjezi(){try{var x=new XMLHttpRequest();x.open('GET',location.pathname+'?t='+new Date().getTime());
+  x.onload=function(){if(x.status!==200)return;
+    var m=/\nvar P=(.*);\n/.exec(x.responseText);if(!m)return;
+    var novi;try{novi=JSON.parse(m[1])}catch(e){return}
+    var ostalo=x.responseText.replace(m[0],'');
+    if(okvir!==null&&okvir!==ostalo){location.reload();return}
+    okvir=ostalo;zadnje=new Date().getTime();P=novi;crtaj()};
+  x.send()}catch(e){}}
+var zadnje=0;osvjezi();setInterval(osvjezi,18e5);
+// Kad se ekran upali: odmah današnji dan, pa novi raspored čim se Wi-Fi spoji.
+function probudi(){if(document.visibilityState==='hidden')return;
+  var kad=new Date().getTime();pomak=0;crtaj();window.scrollTo(0,0);
+  [0,3,8,20,45].forEach(function(n){setTimeout(function(){if(zadnje<kad)osvjezi()},n*1000)})}
+document.addEventListener('visibilitychange',probudi,false);
+window.addEventListener('online',osvjezi,false);
+// Nakon 3 minute bez dodira vrati se na današnji dan i na vrh.
+var mir;function cekaj(){clearTimeout(mir);mir=setTimeout(function(){pomak=0;crtaj();window.scrollTo(0,0)},18e4)}
+['click','touchstart','scroll','keydown'].forEach(function(d){window.addEventListener(d,cekaj,false)});
+</script>
+</body>
+</html>
