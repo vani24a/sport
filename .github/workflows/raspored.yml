@@ -1,0 +1,36 @@
+name: Osvježi raspored
+on:
+  schedule:
+    # vrijeme je u UTC: 4:23 i 11:23 zimi, sat kasnije ljeti
+    - cron: "23 3 * * *"
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: raspored
+jobs:
+  raspored:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.objava.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 raspored.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: stranica
+      - id: objava
+        uses: actions/deploy-pages@v4
+      # GitHub gasi zakazane poslove nakon 60 dana mirovanja, pa bilježimo zadnje osvježavanje.
+      - run: |
+          date -u +%F > zadnje-osvjezavanje.txt
+          git config user.name "raspored"
+          git config user.email "raspored@users.noreply.github.com"
+          git add zadnje-osvjezavanje.txt vidjeno.json
+          git diff --cached --quiet || (git commit -m "Osvježen raspored" && git pull --rebase -X theirs && git push)
